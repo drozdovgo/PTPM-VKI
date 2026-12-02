@@ -1,9 +1,15 @@
+import os
+from pathlib import Path
+from selenium.common.exceptions import WebDriverException
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import Select
 from .base_page import BasePage
 
 class CalculatorPage(BasePage):
     URL = "https://www.globalsqa.com/angularJs-protractor/SimpleCalculator/"
+    LOCAL_URL = (Path(__file__).resolve().parent.parent / "local_site" / "index.html").as_uri()
+    PAGE_LOAD_TIMEOUT = 15
+    _use_local = os.getenv("SITE", "").lower() == "local"
     _FIRST_INPUT = (By.CSS_SELECTOR, "input[ng-model='a']")
     _SECOND_INPUT = (By.CSS_SELECTOR, "input[ng-model='b']")
     _OPERATION_SELECT = (By.CSS_SELECTOR, "select[ng-model='operation']")
@@ -14,6 +20,17 @@ class CalculatorPage(BasePage):
     _RESULT = (By.CSS_SELECTOR, "b.result")
 
     def open(self):
+        if not CalculatorPage._use_local:
+            try:
+                self._driver.set_page_load_timeout(self.PAGE_LOAD_TIMEOUT)
+                return self._load()
+            except WebDriverException:
+                CalculatorPage._use_local = True
+                print("сайт недоступен")
+        self.URL = self.LOCAL_URL
+        return self._load()
+
+    def _load(self):
         super().open()
         self._wait.until(lambda d: "{{" not in d.find_element(*self._RESULT).text)
         return self
@@ -34,6 +51,7 @@ class CalculatorPage(BasePage):
 
     def select_operation(self, op: str):
         Select(self._find(self._OPERATION_SELECT)).select_by_value(op)
+        self._pause()
         return self
 
     def get_selected_operation(self) -> str:

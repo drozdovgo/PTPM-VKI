@@ -3,7 +3,7 @@ from selenium import webdriver
 
 def create_driver():
     browser = os.getenv("BROWSER", "edge").lower()
-    headless = os.getenv("HEADLESS", "1") != "0"
+    headless = os.getenv("HEADLESS", "0") == "1"
 
     if browser == "chrome":
         options = webdriver.ChromeOptions()
